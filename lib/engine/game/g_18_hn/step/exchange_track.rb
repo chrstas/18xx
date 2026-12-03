@@ -59,7 +59,7 @@ module Engine
 
           # 5.3: BE, TB and OB must lay their tile, HB may; without a fitting tile nobody must
           def optional?(company)
-            !@game.abilities(company, :exchange) || no_tile?(company)
+            !@game.abilities(company, :exchange, time: 'any') || no_tile?(company)
           end
 
           def no_tile?(company)
