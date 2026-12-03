@@ -435,6 +435,10 @@ module Engine
           @companies.select { |company| !company.closed? && abilities(company, :exchange) }
         end
 
+        def exchange_entities
+          []
+        end
+
         def exchange_share(company)
           return unless (ability = abilities(company, :exchange))
 
