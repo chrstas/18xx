@@ -432,11 +432,11 @@ module Engine
         end
 
         def exchange_order
-          @companies.select { |company| !company.closed? && abilities(company, :exchange) }
+          @companies.select { |company| !company.closed? && abilities(company, :exchange, time: 'any') }
         end
 
         def exchange_share(company)
-          return unless (ability = abilities(company, :exchange))
+          return unless (ability = abilities(company, :exchange, time: 'any'))
 
           exchange_corporations(ability).first.reserved_shares.first
         end
