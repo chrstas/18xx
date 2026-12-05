@@ -184,6 +184,48 @@ module Engine
             expect(step.actions(player)).to include('buy_shares')
           end
         end
+
+        context 'stock market' do
+          let(:market) { game.stock_market }
+          let(:sb) { game.corporation_by_id('SB') }
+          let(:mnb) { game.corporation_by_id('MNB') }
+
+          it 'moves down at the start of a row when moving left' do
+            market.set_par(sb, market.share_price([1, 1]))
+            expect(sb.share_price.price).to eq(75)
+            market.move_left(sb)
+            expect(sb.share_price.coordinates).to eq([2, 1])
+            expect(sb.share_price.price).to eq(70)
+
+            market.set_par(mnb, market.share_price([7, 0]))
+            expect(mnb.share_price.price).to eq(40)
+            market.move_left(mnb)
+            expect(mnb.share_price.coordinates).to eq([7, 0])
+            expect(mnb.share_price.price).to eq(40)
+          end
+
+          it 'moves up at the end of a row when moving right' do
+            market.set_par(sb, market.share_price([2, 17]))
+            expect(sb.share_price.price).to eq(300)
+            market.move_right(sb)
+            expect(sb.share_price.coordinates).to eq([1, 17])
+            expect(sb.share_price.price).to eq(325)
+
+            market.set_par(mnb, market.share_price([0, 19]))
+            expect(mnb.share_price.price).to eq(400)
+            market.move_right(mnb)
+            expect(mnb.share_price.coordinates).to eq([0, 19])
+            expect(mnb.share_price.price).to eq(400)
+          end
+
+          it 'stays put when moving up with no box above' do
+            market.set_par(sb, market.share_price([1, 1]))
+            expect(sb.share_price.price).to eq(75)
+            market.move_up(sb)
+            expect(sb.share_price.coordinates).to eq([1, 1])
+            expect(sb.share_price.price).to eq(75)
+          end
+        end
       end
     end
   end
