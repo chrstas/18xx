@@ -26,6 +26,11 @@ module Engine
             short_name: 'Seidler & Siebrecht',
             desc: 'Adds the private Seidler & Siebrecht to the auction; each player starts with 10 more',
           },
+          {
+            sym: :cash_order,
+            short_name: 'Player order by cash',
+            desc: 'At the end of each stock round players are reordered by cash, most cash first; ties keep the old order',
+          },
         ].freeze
       end
     end
