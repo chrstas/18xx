@@ -356,9 +356,10 @@ module Engine
         end
 
         def next_sr_player_order
-          return super unless @optional_rules&.include?(:cash_order)
+          return :least_cash if @round.is_a?(Engine::Round::Auction)
+          return :most_cash if @optional_rules&.include?(:cash_order)
 
-          @round.is_a?(Engine::Round::Auction) ? :least_cash : :most_cash
+          super
         end
 
         # Stock Round 1 is least_cash
