@@ -265,6 +265,42 @@ module Engine
               end
             end
           end
+
+          it 'gives the priority deal to the player after the last to act' do
+            stock_round_one
+            order = game.players.dup
+            finish_round
+
+            expect(game.players).to eq(order.rotate(order.index(a) + 1))
+          end
+        end
+
+        context 'with the cash order variant' do
+          let(:game) { build_game(players: players, id: 1, optional_rules: [:cash_order]) }
+
+          it 'reorders the players by cash after a stock round' do
+            stock_round_one(with_wlb: false)
+            order = game.players.dup
+            cash = order.to_h { |player| [player, player.cash] }
+            finish_round
+
+            expect(game.players).to eq(order.sort_by { |player| [-cash[player], order.index(player)] })
+            expect(game.players).to eq([c, a, b])
+          end
+
+          it 'keeps the old order for players with equal cash' do
+            par(b, 'SB', 100)
+            turn_of(a)
+            par(a, 'WLB', 70)
+            turn_of(c)
+            par(c, 'HLB', 80)
+            expect(a.cash).to eq(c.cash)
+            order = game.players.dup
+            finish_round
+
+            expect(game.players).to eq([a, c, b])
+            expect(order.index(a)).to be < order.index(c)
+          end
         end
 
         context 'second stock round' do

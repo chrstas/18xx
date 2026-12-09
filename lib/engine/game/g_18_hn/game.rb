@@ -355,8 +355,20 @@ module Engine
           ])
         end
 
-        # Stock Round 1 is least_cash
-        # Stock Round 2ff is after_last_to_act
+        def next_sr_player_order
+          return :least_cash if @round.is_a?(Engine::Round::Auction) || auction_paused?
+          return :most_cash if @optional_rules&.include?(:cash_order)
+
+          super
+        end
+
+        def next_sr_position(entity)
+          return super unless auction_paused?
+
+          players = @players.reject(&:bankrupt)
+          players.sort_by { |player| [player.cash, @players.index(player)] }.index(entity)
+        end
+
         def next_round!
           @round =
             case @round
@@ -388,7 +400,7 @@ module Engine
                 short_operating_round
               else
                 init_round_finished
-                reorder_players(:least_cash)
+                reorder_players
                 new_stock_round
               end
             end

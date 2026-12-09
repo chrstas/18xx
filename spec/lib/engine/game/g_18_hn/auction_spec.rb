@@ -56,6 +56,27 @@ module Engine
           pass(game.current_entity) until company(id).owner
         end
 
+        it 'previews the least cash order during the auction' do
+          sell_to_opener('HB')
+          sell_to_opener('BR')
+
+          expect(game.round).to be_a(Engine::Round::Auction)
+          expect(order.map(&:cash).uniq.size).to eq(order.size)
+          least_cash_first = order.sort_by { |player| [player.cash, order.index(player)] }
+          expect(order.map { |player| game.send(:next_sr_position, player) })
+            .to eq(order.map { |player| least_cash_first.index(player) })
+        end
+
+        it 'previews the least cash order during the short operating round' do
+          %w[HB BR FL].each { |id| sell_to_opener(id) }
+          everybody_passes('BE')
+
+          expect(game.current_entity).to eq(company('FL'))
+          least_cash_first = order.sort_by { |player| [player.cash, order.index(player)] }
+          expect(order.map { |player| game.send(:next_sr_position, player) })
+            .to eq(order.map { |player| least_cash_first.index(player) })
+        end
+
         [3, 4, 5].each do |count|
           context "with #{count} players" do
             let(:players) { count }
