@@ -91,8 +91,10 @@ module Engine
             sym: 'FL',
             value: 50,
             revenue: 0,
-            desc: 'Director may lay one tile in Frankfurt at start of each OR.'\
-                  ' Owns the concession rights of city passage of Frankfurt',
+            desc: 'Income: 10M for each Frankfurt tile it has laid, max. 4 tiles (40M); the counter shows the tile lays left. ' \
+                  'At start of each OR, before its income is paid, the owner may lay or upgrade one Frankfurt tile (green from ' \
+                  'green phase). Closes at start of brown. Holds the Frankfurt passage concession, which any company may buy ' \
+                  'once for 40M.',
             meta: { start_packet: true },
             abilities: [
               {
