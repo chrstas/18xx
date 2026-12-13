@@ -21,7 +21,7 @@ module Bus
     MessageBus.configure(backend: :redis, url: URL)
     MessageBus.backend_instance.max_backlog_size = 1
     MessageBus.backend_instance.max_global_backlog_size = 100_000
-    MessageBus.backend_instance.max_backlog_age = 172_800 # 2 days
+    MessageBus.backend_instance.max_backlog_age = 90 * 24 * 60 * 60
   end
 
   def self.redis

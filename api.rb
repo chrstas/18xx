@@ -106,6 +106,8 @@ class Api < Roda
      map market fixture
   ].freeze
 
+  CHAT_BACKLOG_SIZE = 500
+
   Dir['./routes/*'].each { |file| require file }
 
   hash_routes do
@@ -117,7 +119,7 @@ class Api < Roda
 
         publish(
           '/chat',
-          100,
+          CHAT_BACKLOG_SIZE,
           user: user.to_h,
           message: hr.params['message'],
           created_at: Time.now.to_i,
