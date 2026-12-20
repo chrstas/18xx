@@ -355,8 +355,17 @@ module Engine
 
         def new_auction_round
           Engine::Round::Auction.new(self, [
-            waterfall_auction? ? Engine::Step::WaterfallAuction : G18HN::Step::SingleItemAuction,
+            waterfall_auction? ? G18HN::Step::WaterfallAuction : G18HN::Step::SingleItemAuction,
           ])
+        end
+
+        def resume_auction_round
+          @paused_auction_round.steps.each(&:unpass!)
+          @paused_auction_round
+        end
+
+        def show_priority_deal_player?(order)
+          super && !auction_paused?
         end
 
         def next_sr_player_order
@@ -391,7 +400,7 @@ module Engine
             when Engine::Round::Operating
               if auction_paused?
                 @auction_paused = false
-                new_auction_round
+                waterfall_auction? ? resume_auction_round : new_auction_round
               elsif @round.round_num < @operating_rounds
                 or_round_finished
                 new_exchange_round(Engine::Round::Operating, @round.round_num + 1)
@@ -403,6 +412,7 @@ module Engine
               end
             when Engine::Round::Auction
               if auction_paused?
+                @paused_auction_round = @round
                 short_operating_round
               else
                 init_round_finished

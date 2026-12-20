@@ -418,6 +418,40 @@ module Engine
                 expect(game.current_entity).to eq(next_player)
               end
 
+              it 'lets FL lay a Frankfurt tile in each pause and resumes the same auction round' do
+                3.times { buy_cheapest }
+                fl_owner = company('FL').owner
+                [['OB', 95], ['OB', 100], ['FB', 75]].each { |id, price| bid(game.current_entity, id, price) }
+                next_player = game.current_entity
+                auction_round = game.round
+                bids = %w[OB FB].to_h { |id| [id, bidders(id)] }
+                expect(bids.transform_values { |placed| placed.map(&:last) }).to eq('OB' => [95, 100], 'FB' => [75])
+
+                [%w[J11 921], %w[J13 922]].each do |hex_id, tile_name|
+                  everybody_passes_once
+                  expect(game.current_entity).to eq(company('FL'))
+                  expect(game.round).to be_a(G18HN::Round::Operating)
+                  expect(game.show_priority_deal_player?(game.next_sr_player_order)).to be(false)
+
+                  cash = fl_owner.cash
+                  lay_frankfurt(hex_id, tile_name)
+                  expect(fl_owner.cash - cash).to eq(10)
+                  expect(game.hex_by_id(hex_id).tile.name).to eq(tile_name)
+                  expect(game.round).to equal(auction_round)
+                  expect(game.current_entity).to eq(next_player)
+                  expect(%w[OB FB].to_h { |id| [id, bidders(id)] }).to eq(bids)
+                end
+              end
+
+              it 'goes straight on with the auction when FL is not sold yet' do
+                2.times { buy_cheapest }
+                everybody_passes_once
+
+                expect(short_rounds).to eq(1)
+                expect(game.round).to be_a(Engine::Round::Auction)
+                expect(step.companies.first).to eq(company('FL'))
+              end
+
               context 'with the Seidler variant' do
                 let(:optional_rules) { %i[waterfall_auction Seidler] }
 
