@@ -255,6 +255,10 @@ module Engine
           @seidler_variant ||= @optional_rules&.include?(:Seidler)
         end
 
+        def waterfall_auction?
+          @waterfall_auction ||= @optional_rules&.include?(:waterfall_auction)
+        end
+
         def initial_auction_companies
           @companies.select { |company| company.meta[:start_packet] }
         end
@@ -351,12 +355,14 @@ module Engine
 
         def new_auction_round
           Engine::Round::Auction.new(self, [
-            G18HN::Step::SingleItemAuction,
+            waterfall_auction? ? Engine::Step::WaterfallAuction : G18HN::Step::SingleItemAuction,
           ])
         end
 
         def next_sr_player_order
-          return :least_cash if @round.is_a?(Engine::Round::Auction) || auction_paused?
+          if @round.is_a?(Engine::Round::Auction) || auction_paused?
+            return waterfall_auction? ? :after_last_to_act : :least_cash
+          end
           return :most_cash if @optional_rules&.include?(:cash_order)
 
           super

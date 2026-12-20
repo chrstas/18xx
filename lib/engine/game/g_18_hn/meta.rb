@@ -27,6 +27,12 @@ module Engine
             desc: 'Adds the private Seidler & Siebrecht to the auction; each player starts with 10 more',
           },
           {
+            sym: :waterfall_auction,
+            short_name: 'Waterfall auction',
+            desc: 'The privates are sold in a waterfall auction as in 1830; the player order is kept, the first stock round ' \
+                  'starts after the last player to buy at face value',
+          },
+          {
             sym: :cash_order,
             short_name: 'Player order by cash',
             desc: 'At the end of each stock round players are reordered by cash, most cash first; ties keep the old order',

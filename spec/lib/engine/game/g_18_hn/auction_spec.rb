@@ -317,6 +317,115 @@ module Engine
                 expect(game.current_entity).to eq(order[2 % count])
               end
             end
+
+            context 'with the waterfall option' do
+              let(:optional_rules) { [:waterfall_auction] }
+
+              before { order }
+
+              def buy_cheapest
+                buyer = game.current_entity
+                cheapest = step.companies.first
+                bid(buyer, cheapest.id, step.min_bid(cheapest))
+                buyer
+              end
+
+              def bid_ahead
+                bid(order[0], 'OB', 95)
+                bid(order[1], 'OB', 100)
+                bid(order[2], 'BE', 65)
+              end
+
+              def everybody_passes_once
+                players.times { pass(game.current_entity) }
+              end
+
+              def bidders(id)
+                step.bids[company(id)].map { |placed| [placed.entity, placed.price] }
+              end
+
+              it 'sells a private with a single bid at once and auctions one with several bids' do
+                bid_ahead
+                2.times { buy_cheapest }
+                cash = order[2].cash
+                fl_buyer = buy_cheapest
+
+                expect(company('BE').owner).to eq(order[2])
+                expect(company('WC').owner).to eq(order[2])
+                expect(cash - order[2].cash).to eq(fl_buyer == order[2] ? 50 + 65 : 65)
+                expect(step.companies.first).to eq(company('FB'))
+                expect(game.current_entity).to eq(order[(order.index(fl_buyer) + 1) % count])
+
+                2.times { buy_cheapest }
+                expect(company('TB').owner).not_to be_nil
+                expect(step.send(:auctioning)).to eq(company('OB'))
+                expect(bidders('OB')).to eq([[order[0], 95], [order[1], 100]])
+                expect(game.current_entity).to eq(order[0])
+
+                cash = order[0].cash
+                bid(order[0], 'OB', 105)
+                expect(game.current_entity).to eq(order[1])
+                pass(order[1])
+                expect(company('OB').owner).to eq(order[0])
+                expect(company('HDC').owner).to eq(order[0])
+                expect(cash - order[0].cash).to eq(105)
+              end
+
+              [[:waterfall_auction], %i[waterfall_auction cash_order]].each do |rules|
+                context "with the optional rules #{rules.join(' and ')}" do
+                  let(:optional_rules) { rules }
+
+                  it 'keeps the player order and starts after the last buyer at face value' do
+                    bid_ahead
+                    last_buyer = Array.new(5) { buy_cheapest }.last
+                    expect(company('TB').owner).to eq(last_buyer)
+                    bid(order[0], 'OB', 105)
+                    pass(order[1])
+
+                    expect(game.round).to be_a(Engine::Round::Stock)
+                    expect(game.players).to eq(order.rotate(order.index(last_buyer) + 1))
+                    expect(game.current_entity).to eq(game.players.first)
+                  end
+                end
+              end
+
+              it 'lowers the price of an unwanted Homburger Bahn until the next player gets it for nothing' do
+                cash = order[1].cash
+                bid(order[0], 'BE', 65)
+                [15, 10, 5].each do |price|
+                  everybody_passes_once
+                  expect(step.min_bid(company('HB'))).to eq(price)
+                  expect(company('HB').owner).to be_nil
+                end
+                everybody_passes_once
+
+                expect(company('HB').owner).to eq(order[1])
+                expect(order[1].cash).to eq(cash)
+                expect(bidders('BE')).to eq([[order[0], 65]])
+              end
+
+              it 'pays the sold privates when everybody passes and keeps the bids' do
+                2.times { buy_cheapest }
+                bid(game.current_entity, 'OB', 95)
+                bidder = order[2]
+                next_player = game.current_entity
+                cash = order.map(&:cash)
+                everybody_passes_once
+
+                expect(order.map(&:cash).zip(cash).map { |now, before| now - before }).to eq([5, 10] + ([0] * (count - 2)))
+                expect(bidders('OB')).to eq([[bidder, 95]])
+                expect(step.companies.first).to eq(company('FL'))
+                expect(game.current_entity).to eq(next_player)
+              end
+
+              context 'with the Seidler variant' do
+                let(:optional_rules) { %i[waterfall_auction Seidler] }
+
+                it 'offers the privates by face value' do
+                  expect(step.companies.map(&:id)).to eq(%w[HB SS BR FL BE FB TB OB])
+                end
+              end
+            end
           end
         end
 
