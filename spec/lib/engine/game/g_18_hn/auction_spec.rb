@@ -431,7 +431,8 @@ module Engine
                   everybody_passes_once
                   expect(game.current_entity).to eq(company('FL'))
                   expect(game.round).to be_a(G18HN::Round::Operating)
-                  expect(game.show_priority_deal_player?(game.next_sr_player_order)).to be(false)
+                  expect(game.priority_deal_player).to eq(order[3 % count])
+                  expect(order.first.history).to be_empty
 
                   cash = fl_owner.cash
                   lay_frankfurt(hex_id, tile_name)

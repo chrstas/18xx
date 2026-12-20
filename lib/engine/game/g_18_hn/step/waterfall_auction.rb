@@ -14,7 +14,6 @@ module Engine
 
             @log << "Nobody buys #{@companies.first.name}, the auction pauses for a short operating round"
             @game.pause_auction!
-            entities.each(&:unpass!)
             pass!
           end
         end

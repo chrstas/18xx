@@ -256,7 +256,7 @@ module Engine
         end
 
         def waterfall_auction?
-          @waterfall_auction ||= @optional_rules&.include?(:waterfall_auction)
+          @optional_rules.include?(:waterfall_auction)
         end
 
         def initial_auction_companies
@@ -359,13 +359,20 @@ module Engine
           ])
         end
 
-        def resume_auction_round
+        def resume_auction_round!
           @paused_auction_round.steps.each(&:unpass!)
           @paused_auction_round
         end
 
-        def show_priority_deal_player?(order)
-          super && !auction_paused?
+        def priority_deal_player
+          last_buyer = @paused_auction_round.last_to_act if auction_paused?
+          return super unless last_buyer
+
+          @players[(@players.index(last_buyer) + 1) % @players.size]
+        end
+
+        def store_player_info
+          super unless auction_paused?
         end
 
         def next_sr_player_order
@@ -400,7 +407,7 @@ module Engine
             when Engine::Round::Operating
               if auction_paused?
                 @auction_paused = false
-                waterfall_auction? ? resume_auction_round : new_auction_round
+                waterfall_auction? ? resume_auction_round! : new_auction_round
               elsif @round.round_num < @operating_rounds
                 or_round_finished
                 new_exchange_round(Engine::Round::Operating, @round.round_num + 1)
