@@ -255,6 +255,10 @@ module Engine
           @seidler_variant ||= @optional_rules&.include?(:Seidler)
         end
 
+        def waterfall_auction?
+          @optional_rules.include?(:waterfall_auction)
+        end
+
         def initial_auction_companies
           @companies.select { |company| company.meta[:start_packet] }
         end
@@ -351,12 +355,30 @@ module Engine
 
         def new_auction_round
           Engine::Round::Auction.new(self, [
-            G18HN::Step::SingleItemAuction,
+            waterfall_auction? ? G18HN::Step::WaterfallAuction : G18HN::Step::SingleItemAuction,
           ])
         end
 
+        def resume_auction_round!
+          @paused_auction_round.steps.each(&:unpass!)
+          @paused_auction_round
+        end
+
+        def priority_deal_player
+          last_buyer = @paused_auction_round.last_to_act if auction_paused?
+          return super unless last_buyer
+
+          @players[(@players.index(last_buyer) + 1) % @players.size]
+        end
+
+        def store_player_info
+          super unless auction_paused?
+        end
+
         def next_sr_player_order
-          return :least_cash if @round.is_a?(Engine::Round::Auction) || auction_paused?
+          if @round.is_a?(Engine::Round::Auction) || auction_paused?
+            return waterfall_auction? ? :after_last_to_act : :least_cash
+          end
           return :most_cash if @optional_rules&.include?(:cash_order)
 
           super
@@ -385,7 +407,7 @@ module Engine
             when Engine::Round::Operating
               if auction_paused?
                 @auction_paused = false
-                new_auction_round
+                waterfall_auction? ? resume_auction_round! : new_auction_round
               elsif @round.round_num < @operating_rounds
                 or_round_finished
                 new_exchange_round(Engine::Round::Operating, @round.round_num + 1)
@@ -397,6 +419,7 @@ module Engine
               end
             when Engine::Round::Auction
               if auction_paused?
+                @paused_auction_round = @round
                 short_operating_round
               else
                 init_round_finished
