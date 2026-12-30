@@ -10,6 +10,7 @@ module Engine
         EVENTS_TEXT = Base::EVENTS_TEXT.merge(
           'sugar_cane_open_for_majors' => ['Sugar cane open for majors',
                                            'Major corporations may now lay plain track on sugar cane hexes'],
+          'fec_available' => ['FEC available', 'The FEC can be founded'],
           'downgrade_4n_trains' => ['4n trains downgrade',
                                     '4n trains downgrade to 4-1n trains'],
         ).freeze
@@ -24,12 +25,12 @@ module Engine
           !wagon?(train) && !NON_WAGON_TRAINS.include?(train.name) && train.track_type == :broad
         end
 
-        def num_wagons(entity)
-          entity.trains.count { |t| wagon?(t) }
+        def plus_train?(train)
+          train.name.end_with?('+')
         end
 
-        def num_corp_trains(entity)
-          entity.trains.count { |t| !wagon?(t) }
+        def num_wagons(entity)
+          entity.trains.count { |t| wagon?(t) }
         end
 
         # The gauge of regular train an entity may run/buy: minors narrow, majors broad.
@@ -50,7 +51,6 @@ module Engine
             '4': 2,
             '5': 3,
             '6': 3,
-            '8+': 4,
             '2n': 7,
             '3n': 5,
             '4n': 4,
@@ -65,7 +65,6 @@ module Engine
             '4': 3,
             '5': 3,
             '6': 3,
-            '8+': 6,
             '2n': 5,
             '3n': 5,
             '4n': 3,
@@ -80,7 +79,6 @@ module Engine
             '4': 4,
             '5': 3,
             '6': 3,
-            '8+': 8,
             '2n': 7,
             '3n': 6,
             '4n': 4,
@@ -95,7 +93,6 @@ module Engine
             '4': 5,
             '5': 3,
             '6': 3,
-            '8+': 10,
             '2n': 9,
             '3n': 7,
             '4n': 5,
@@ -110,7 +107,6 @@ module Engine
             '4': 5,
             '5': 3,
             '6': 3,
-            '8+': 12,
             '2n': 10,
             '3n': 8,
             '4n': 6,
@@ -160,6 +156,7 @@ module Engine
                 price: 340,
               },
             ],
+            events: [{ 'type' => 'fec_available' }],
           },
           {
             name: '5',
@@ -190,10 +187,10 @@ module Engine
             ],
           },
           {
-            # TODO: switch to num: 'unlimited' once #12722 merges (see PHASES below).
             name: '8+',
             distance: 8,
             price: 700,
+            num: 'unlimited',
             track_type: :broad,
             events: [{ 'type' => 'downgrade_4n_trains' }],
             variants: [
@@ -207,9 +204,9 @@ module Engine
             ],
           },
           # Sugar Cane Wagons — distance indicates cube capacity
-          { name: '1w', distance: 1, price: 40,  available_on: '2', rusts_on: '3w' },
-          { name: '2w', distance: 2, price: 80,  available_on: '4' },
-          { name: '3w', distance: 3, price: 150, available_on: '6' },
+          { name: '1w', distance: 1, price: 40,  available_on: '2', rusts_on: '3w', extra: true },
+          { name: '2w', distance: 2, price: 80,  available_on: '4', extra: true },
+          { name: '3w', distance: 3, price: 150, available_on: '6', extra: true },
           # Narrow Gauge Trains
           {
             name: '2n',
@@ -253,11 +250,24 @@ module Engine
             available_on: '5',
             discount: { '4n' => 130, '4-1n' => 65 },
           },
+          {
+            name: '1',
+            distance: 1,
+            price: 0,
+            track_type: :broad,
+            num: 1,
+            reserved: true,
+          },
           ].freeze
 
         def event_sugar_cane_open_for_majors!
           @sugar_cane_open_for_majors = true
           @log << '-- Event: Major corporations may now lay plain track on sugar cane hexes --'
+        end
+
+        def event_fec_available!
+          @fec_available = true
+          @log << '-- Event: The FEC can now be founded --'
         end
 
         def event_downgrade_4n_trains!
