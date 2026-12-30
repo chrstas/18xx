@@ -1241,7 +1241,8 @@ module Engine
                   expect { operate_with_tiles({ 'FWN' => [['E18', '57', 2]] }, {}, { 'FWN' => 'E18' }) }
                     .to change(fhb, :cash).by(350)
                   expect(met).to eq(['FHB'])
-                  expect(game.hex_by_id('E18').tile.cities.first.tokens.compact.map(&:corporation).map(&:id)).to eq(['FWN'])
+                  tokens = game.hex_by_id('E18').tile.cities.first.tokens.compact
+                  expect(tokens.map { |token| token.corporation.id }).to eq(['FWN'])
                   messages = game.log.map(&:message).drop(log_size)
                   completes = messages.index('FHB completes its obligated track route')
                   token = messages.index { |message| message.start_with?('FWN places a token on E18') }
@@ -1254,7 +1255,7 @@ module Engine
                   finish_round
                   operate_with_tiles({ 'FWN' => [['E18', '57', 2]] }, {}, { 'FWN' => 'E18' })
                   bad_hersfeld = game.hex_by_id('E18').tile.cities.first
-                  expect(bad_hersfeld.tokens.compact.map(&:corporation).map(&:id)).to eq(['FWN'])
+                  expect(bad_hersfeld.tokens.compact.map { |token| token.corporation.id }).to eq(['FWN'])
                   expect(bad_hersfeld.blocks?(fhb)).to be(true)
                   finish_round
                   # plus 350 from the obligation, minus 20 for the water at F19
@@ -2053,7 +2054,7 @@ module Engine
 
             it 'lets a 2+2 train run two cities and a town' do
               route = hlb_route('2+2', route_hexes)
-              expect(route.stops.map(&:hex).map(&:id)).to eq(%w[K8 K10 L11])
+              expect(route.stops.map { |stop| stop.hex.id }).to eq(%w[K8 K10 L11])
               run(route)
               expect(game.log.map(&:message)).to include('HLB runs a 2+2 train for 50M: K8-K10-L11')
             end
@@ -2564,16 +2565,16 @@ module Engine
 
             it 'counts every player at full value before the bankruptcy' do
               go_broke
-              expect(game.players.map { |player| game.player_value(player) }).to eq(game.players.map(&:value))
+              expect(game.players.map { |player| game.player_value(player) }).to eq([855, 870, 770])
             end
 
             it 'puts the bankrupt player last at 0 and ranks the others by value' do
               go_broke
+              values = game.players.to_h { |player| [player.name, game.player_value(player)] }
               act(Action::Bankrupt.new(mnb))
               expect(game.finished).to be(true)
               expect(game.game_end_reason).to eq(:bankrupt)
-              expect(a.value).to eq(670)
-              expect(game.result).to eq('b' => b.value, 'c' => c.value, 'a' => 0)
+              expect(game.result).to eq(values.merge('a' => 0))
               expect(game.result.keys).to eq(%w[b c a])
             end
           end

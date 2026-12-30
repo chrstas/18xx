@@ -877,7 +877,9 @@ module Engine
           tile.instance_variable_set(:@edges, paths.flat_map(&:edges).uniq)
           tile.instance_variable_set(:@nodes, paths.flat_map(&:nodes).uniq)
           tile.instance_variable_set(:@stops, paths.flat_map(&:stops).uniq)
-          %i[@_paths @_exits @_exit_count @preferred_city_town_edges].each { |var| tile.instance_variable_set(var, nil) }
+          %i[@_paths @_paths_by_exit @_exits @_exit_count @preferred_city_town_edges].each do |var|
+            tile.instance_variable_set(var, nil)
+          end
           tile.city_towns.each(&:clear!)
         end
 
@@ -958,7 +960,7 @@ module Engine
         end
 
         # 7.2: only shares of corporations that are in operation may be sold
-        def check_sale_timing(_entity, bundle)
+        def check_sale_timing?(_entity, bundle)
           bundle.corporation.floated? && super
         end
 

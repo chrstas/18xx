@@ -460,7 +460,7 @@ module View
           h(Game::Round::Operating, game: @game)
         end
       when Engine::Round::Choices
-        if !(%w[place_token lay_tile remove_token] & current_entity_actions).empty?
+        if %w[place_token lay_tile remove_token].intersect?(current_entity_actions)
           h(Game::Map, game: @game)
         else
           h(Game::Round::Choices, game: @game)
