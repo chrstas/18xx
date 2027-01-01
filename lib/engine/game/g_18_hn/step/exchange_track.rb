@@ -33,10 +33,10 @@ module Engine
             super.merge(exchanged_companies: [])
           end
 
-          def abilities(entity, **kwargs, &block)
+          def abilities(entity, **, &block)
             return unless entity == pending_company
 
-            @game.abilities(entity, :tile_lay, time: 'exchange', **kwargs, &block)
+            @game.abilities(entity, :tile_lay, time: 'exchange', **, &block)
           end
 
           def process_lay_tile(action)

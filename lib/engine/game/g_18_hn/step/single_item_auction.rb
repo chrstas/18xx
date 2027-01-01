@@ -10,6 +10,7 @@ module Engine
         # ch. 6: the privates are auctioned one after another in a fixed order
         class SingleItemAuction < Engine::Step::Base
           include Engine::Step::PassableAuction
+
           ACTIONS = %w[bid pass].freeze
 
           attr_reader :companies

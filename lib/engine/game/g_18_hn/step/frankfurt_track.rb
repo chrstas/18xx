@@ -28,10 +28,10 @@ module Engine
             pending_company ? [pending_company] : super
           end
 
-          def abilities(entity, **kwargs, &block)
+          def abilities(entity, **, &block)
             return unless entity == @game.company_by_id('FL')
 
-            @game.abilities(entity, :tile_lay, time: 'any', **kwargs, &block)
+            @game.abilities(entity, :tile_lay, time: 'any', **, &block)
           end
 
           def process_lay_tile(action)

@@ -17,6 +17,54 @@ describe 'G18OE auto-router over sea (§11.3.4, §11.3.8)' do
 
   before { baltic! }
 
+  describe 'auto-router connection cost' do
+    it 'adds no cost to a connection without sea legs' do
+      route = explicit_route(three, city('J63'), town('K60'))
+
+      expect(game.auto_router_connection_cost(route.connection_data, corp)).to eq(0)
+    end
+
+    it 'charges a sea connection its sea distance' do
+      token!('I50', corp)
+      token!('I52', corp)
+      route = explicit_route(three, city('I50'), city('I52'))
+
+      expect(game.auto_router_connection_cost(route.connection_data, corp)).to eq(game.sea_distance(route))
+    end
+
+    it 'reduces the cost by the port authority pool' do
+      token!('I50', corp)
+      token!('I52', corp)
+      fund!(game, corp, 250)
+      game.buy_port_authority!(corp, :north_sea)
+      game.buy_port_authority!(corp, :mediterranean)
+      route = explicit_route(three, city('I50'), city('I52'))
+
+      expect(game.auto_router_connection_cost(route.connection_data, corp)).to eq(0)
+    end
+
+    it 'counts the connection cost when pruning stops' do
+      router = Engine::AutoRouter.new(game)
+
+      expect(router.too_many_stops?(2, 0, three, 1)).to be(false)
+      expect(router.too_many_stops?(2, 0, three, 2)).to be(true)
+    end
+  end
+
+  it 'finds a crossing that fits the train only with the port token reductions (§11.3.4)' do
+    corporation = game.corporation_by_id('LNWR')
+    game.phase.next! until game.phase.name == '7'
+    lay_code!('Z27', 'city=revenue:40,slots:3;path=a:0,b:_0')
+    lay_code!('M28', 'city=revenue:60,slots:2;path=a:2,b:_0')
+    token!('Z27', corporation)
+    token!('M28', corporation)
+    train = game.trains.find { |t| t.variants.key?('4D') && !t.owner.is_a?(Engine::Corporation) }
+    train.variant = '4D'
+    game.buy_train(corporation, train, :free)
+
+    expect(routes_for(train, corporation).map(&:visited_stops)).to include(contain_exactly(city('M28'), city('Z27')))
+  end
+
   it 'turns a yielded link into a pathless chain and keeps the route (core link assembly)' do
     token!('I50', corp)
     token!('I52', corp)
@@ -36,6 +84,26 @@ describe 'G18OE auto-router over sea (§11.3.4, §11.3.8)' do
     expect(routes.first.chains).to eq([link.chain])
     expect(routes.first.visited_stops).to contain_exactly(city('I50'), city('I52'))
     expect(routes.first.bitfield).to eq([0])
+  end
+
+  it 'keeps a link that the walk appends after bare track, as 1812 mine links are yielded (core link assembly)' do
+    token!('I50', corp)
+    token!('I52', corp)
+    link = game.sea_links(city('I50'), city('I52'), corp).first[:crossing]
+    bare_track = game.hex_by_id('H53').tile.paths.first
+    allow(game.graph).to receive(:walk_token).and_wrap_original do |original, node, **opts, &block|
+      if opts[:links]
+        block.call(bare_track, { bare_track => true }, {})
+        block.call(bare_track, { bare_track => true, link => true }, {})
+      else
+        original.call(node, **opts, &block)
+      end
+    end
+    routes = routes_for(three)
+
+    expect(bare_track.nodes).to be_empty
+    expect(routes.size).to eq(1)
+    expect(routes.first.chains).to eq([link.chain])
   end
 
   it 'gives a ferry-only route an empty bitfield so it conflicts with nothing' do
@@ -69,6 +137,7 @@ describe 'G18OE auto-router over sea (§11.3.4, §11.3.8)' do
   end
 
   it 'lands at New York and makes its hex clickable (row 12b)' do
+    game.phase.next!
     token!('I50', corp)
     five = buy_train!('5')
 
@@ -180,7 +249,7 @@ describe 'G18OE auto-router over sea (§11.3.4, §11.3.8)' do
       nil
     end
 
-    expect(ferries.map { |ferry| ferry.nodes.map(&:hex).map(&:id) }).to include(%w[G26 B41])
+    expect(ferries.map { |ferry| ferry.nodes.map { |node| node.hex.id } }).to include(%w[G26 B41])
   end
 
   it 'never asks for sea links while computing connectivity' do

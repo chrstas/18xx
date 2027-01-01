@@ -40,6 +40,10 @@ module Engine
             process_dividend(Action::Dividend.new(current_entity, kind: kind))
           end
 
+          def operated_trains(entity)
+            entity.trains.reject { |train| @game.pullman?(train) }
+          end
+
           def half_pay_withhold_amount(_entity, revenue)
             (revenue / 2).floor
           end
@@ -59,7 +63,7 @@ module Engine
             when :national
               %i[payout withhold]
             else
-              %i[withhold half payout]
+              %i[payout half withhold]
             end
           end
         end

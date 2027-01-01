@@ -86,13 +86,18 @@ module G18OESpecHelpers
     tile
   end
 
+  def operate_as!(round, entity)
+    round.instance_variable_set(:@current_operator, entity)
+    round
+  end
+
   def enter_round!(game, round)
     game.instance_variable_set(:@round, round)
     round
   end
 
-  def station_token_round!(game, corporation, round_num: 1)
-    round = Engine::Round::Operating.new(game, [Engine::Game::G18OE::Step::Token], round_num: round_num)
+  def station_token_round!(game, corporation, round_num: 1, step_class: Engine::Game::G18OE::Step::Token)
+    round = Engine::Round::Operating.new(game, [step_class], round_num: round_num)
     round.entities = [corporation]
     round.instance_variable_set(:@current_operator, corporation)
     enter_round!(game, round)
@@ -105,5 +110,21 @@ module G18OESpecHelpers
 
   def round_step(round, klass)
     round.steps.find { |s| s.is_a?(klass) }
+  end
+
+  def expected_track_help(used, total, terrain: [], b: false, row: false, red_zones: nil)
+    text = "Used #{used}/#{total} track points"
+    unless terrain.empty?
+      points = terrain.map { |color| "1 #{color}-terrain point" }.join(' + ')
+      text = "#{text} + #{points} (yellow lays only)"
+    end
+    entries = ['Yellow 1', 'Upgrade 2']
+    entries << 'Upgrade without cities 1' if b
+    entries << 'Metropolis yellow 2'
+    entries << 'Metropolis upgrade 4'
+    lines = [text, entries.join('; ')]
+    lines << 'Right-of-Way green lay: all remaining points' if row
+    lines << "Red zones: #{red_zones}" if red_zones
+    lines
   end
 end
